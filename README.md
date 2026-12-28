@@ -18,4 +18,4 @@ Tilt the phone, drag a thumb, or use the arrow keys. On the water, hold for thro
 | Tilt, touch and keys | `shared/input.js` |
 | The song | `tools/songs.py` writes `audio/` |
 
-The leaderboard stays on each device for now. `shared/` is the same small engine in both this game and its sister, Pelican. Fix something there and it's worth copying across.
+The leaderboard is shared through a small Cloudflare server, `tempest-board` (code in the tempest-games folder, under `server/`). `shared/` is the same small engine in both this game and its sister, Pelican. Fix something there and it's worth copying across.
