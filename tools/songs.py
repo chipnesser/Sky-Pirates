@@ -1,12 +1,12 @@
 # Original tunes. python3 tools/songs.py fish out.wav   /   python3 tools/songs.py gulp out.wav
 # ports: python3 tools/songs.py bayou|florida|pacific|bering|scotland|atlantic|maine|superior|home out.wav  (one tune, played the way each port would play it)
-# fish: a brisk 1930s travelling swing: walking bass, brushes, chugging guitar, clarinet and muted brass. gulp: a sunny steel-pan bounce.
+# fish: a brisk 1930s travelling swing: walking bass, brushes, chugging guitar, clarinet and muted brass. gulp: the shore at first light, water lapping and a breeze, with slow glassy chords a long way behind it.
 import sys, numpy as np
 from scipy.signal import butter, sosfilt, fftconvolve, lfilter
 from scipy.io import wavfile
 SR=44100; WHO=sys.argv[1]; rng=np.random.default_rng(4); FISH=WHO=='fish'
 PORTS={'bayou':(208,32),'florida':(146,32),'pacific':(100,16),'bering':(72,16),'scotland':(112,16),'atlantic':(176,32),'maine':(116,16),'superior':(236,32),'home':(224,32)} # beats a minute, bars
-BPM,BARS=PORTS.get(WHO,(176,48) if FISH else (116,32)); B=60/BPM; N=int((BARS*4*B+3)*SR); L=np.zeros(N); R=np.zeros(N); W=np.zeros(N); f=lambda m:440*2**((m-69)/12)
+BPM,BARS=PORTS.get(WHO,(176,48) if FISH else (60,24)); B=60/BPM; N=int((BARS*4*B+(12 if WHO=='gulp' else 3))*SR); L=np.zeros(N); R=np.zeros(N); W=np.zeros(N); f=lambda m:440*2**((m-69)/12)
 def bp(x,c,k='low',o=2): return sosfilt(butter(o,c,k,fs=SR,output='sos'),x)
 def put(x,t,v,pan=0,wet=.15):
     i=int(max(0,t)*SR); x=x[:max(0,N-i)]*v; L[i:i+len(x)]+=x*np.cos((pan+1)*np.pi/4); R[i:i+len(x)]+=x*np.sin((pan+1)*np.pi/4); W[i:i+len(x)]+=x*wet
@@ -159,26 +159,32 @@ elif WHO in PORTS:
                 put(box_(m,d*B*.8),t+k*B,.34,.15,.2); put(reed(m+(3 if m%12 in(4,9,11,2) else 4),d*B*.7),t+k*B,.16,.4,.25)
                 if full: put(reed(m+12,d*B*.6,5),t+k*B,.10,-.3,.3)
                 if d==1 and k%2==1: put(box_(m+2 if m%12 in(0,2,5,7,9) else m+1,.2*B),t+(k+.5)*B,.18,.15,.2)
-else:
-    form=(['C','F','G','C','Am','F','G','C']+['C','F','G','C','Am','Dm','G','C'])+(['F','F','C','C','G','G','C','C']+['C','F','G','C','Am','F','G','C'])
-    H1=[(0,[(0,67),(.75,72),(1.5,76),(2.5,74),(3.25,72)]),(1,[(0,69),(.75,72),(1.5,77),(2.5,76),(3.25,74)]),(2,[(0,71),(.75,74),(1.5,79),(2.5,77),(3.25,74)]),(3,[(0,76),(1,72),(1.5,67),(2.5,72)]),(4,[(0,72),(.75,76),(1.5,81),(2.5,79),(3.25,76)]),(5,[(0,77),(.75,76),(1.5,74),(2.5,72),(3.25,69)]),(6,[(0,71),(.75,74),(1.5,77),(2.5,79),(3.25,83)]),(7,[(0,84),(1,79),(1.5,76),(2.5,72)])]
-    H2=[(0,[(0,81),(.5,81),(1.5,77),(2.5,81),(3.5,84)]),(1,[(1,81),(1.5,77),(2.5,72)]),(2,[(0,79),(.5,79),(1.5,76),(2.5,79),(3.5,84)]),(3,[(1,79),(1.5,76),(2.5,72)]),(4,[(0,74),(.5,77),(1.5,79),(2.5,83),(3.5,86)]),(5,[(1,83),(1.5,79),(2.5,77)]),(6,[(0,76),(.75,79),(1.5,84),(2.5,88)]),(7,[(0,84),(1.5,79),(2.5,72)])]
-    for b,c in enumerate(form):
-        t=b*4*B; r,ns=CH[c]; r=r+12 if r<33 else r
-        for k,m,d in [(0,r,1),(1.5,r+7,.6),(2,r+12,.7),(3,r+7,.6),(3.5,r+4 if c not in('Am','Dm') else r+3,.4)]: x=bp(pluck(m,d*B+.1,.3,.996),700); q=tm(len(x)/SR)[:len(x)]; put(x/np.max(np.abs(x))*.6+np.sin(2*np.pi*f(m)*q)*np.exp(-q*4)*.5,t+k*B,.34,0,.03)
-        for k in (.5,1.5,2.5,3.5):
-            for i,m in enumerate(ns): put(bp(pluck(m,.12,.7,.98),220,'high'),t+k*B+i*.003,.10,-.5,.12)
-        for k in range(8): put(noise(.06,6500,dec=60),t+k*B/2,.05 if k%2 else .028,.45,.05)
-        kick(t,.38); kick(t+2*B,.34); kick(t+3.5*B,.16)
-        for k in (1,3): put(noise(.09,[1500,6000],'band',38),t+k*B,.12,.12,.2)
-        for k in (1.5,3.25): q=tm(.09); put(np.sin(2*np.pi*(820 if k<2 else 640)*q)*np.exp(-q*45),t+k*B,.07,-.25,.2)
-    for b0,S,h in [(0,H1,0),(8,H1,1),(16,H2,1),(24,H1,2)]:
-        for bar,notes in S:
-            for k,m in notes:
-                t=(b0+bar)*4*B+k*B
-                for j in range(3): put(pan_(m,.7),t+j*.0,.075 if j==0 else 0,.15,.4)
-                if h: put(pan_(m-(4 if m%12 in(4,11,9) else 5 if m%12==0 else 3),.6),t,.04,-.3,.4)
-                if h==2 and k%1==0: put(pan_(m+12,.4),t+B*.5,.022,.5,.5)
-q=tm(1.3); ir=[bp(rng.normal(0,1,len(q)),[250,5000],'band')*np.exp(-q*4.5) for _ in(0,1)]; L+=fftconvolve(W,ir[0])[:N]*.05; R+=fftconvolve(W,ir[1])[:N]*.05
+else: # the shore. LEN seconds, and every bed is folded over its own start so there is no seam
+    LEN=BARS*4*B; X=6.0; n=int(LEN*SR); nx=int(X*SR); trng=np.random.default_rng(11)
+    def bed(c,k,o=2): # endless filtered noise
+        x=bp(trng.normal(0,1,n+nx),c,k,o); a=np.sin(np.linspace(0,np.pi/2,nx)); y=x[:n].copy(); y[:nx]=y[:nx]*a+x[n:]*a[::-1]; return y/np.sqrt(np.mean(y**2))
+    tt=np.arange(n)/SR; w=2*np.pi/LEN; slow=lambda *ks:sum(np.sin(w*k*tt+k*1.7) for k in ks)/len(ks)
+    water=bed([180,1100],'band'); wash=bed([700,4200],'band'); air=bed([260,900],'band',1); hiss=bed([2500,7000],'band')
+    lap=np.zeros(n); t=.4
+    while t<LEN-.2: # each lap: a push up the sand and a longer slide back
+        d=trng.uniform(1.6,2.9); q=np.arange(int(d*SR))/SR; e=np.minimum(1,q/.35)**2*np.exp(-np.maximum(0,q-.35)*2.1); idx=(int(t*SR)+np.arange(len(q)))%n; np.add.at(lap,idx,e*trng.uniform(.5,1)); t+=trng.uniform(1.7,3.4)
+    breeze=np.clip(.5+.5*slow(3,5,8),0,1)**1.6
+    for ch,sg in((L,1),(R,-1)): ch[:n]+=water*lap*.085*(1+.25*sg*slow(7,11))+np.roll(wash,sg*900)*lap**1.6*.05+water*.012+np.roll(air,sg*2400)*breeze*.075+np.roll(hiss,sg*1500)*breeze*.010
+    for _ in range(9): # little plips and the odd real splash
+        t=trng.uniform(1,LEN-3); p=trng.uniform(-.7,.7); big=trng.random()<.35
+        for k in range(1 if not big else 6): q=tm(.11); f0=trng.uniform(500,1300); put(np.sin(2*np.pi*(f0*q+900*q*q*trng.uniform(.6,2)))*np.exp(-q*42),t+k*trng.uniform(.03,.09),.09 if not big else .06,p,.5)
+        if big: put(noise(.9,[400,5200],'band',5.5)*np.minimum(1,tm(.9)*60),t,.09,p,.5)
+    for t,p in((13,.6),(41,-.5),(70,.3)): # somebody small, far off
+        for k in range(3): q=tm(.16); put(np.sin(2*np.pi*(2300+k*140)*q+2.2*np.sin(2*np.pi*24*q))*np.sin(np.pi*np.minimum(1,q/.16)),t+k*.24,.012,p,1.2)
+    CHD=[[48,55,64,71,74],[45,52,60,67,71],[41,48,57,64,67],[43,50,59,62,69],[45,52,64,67,72],[41,53,60,64,69]] # Cmaj9, Am9, Fmaj9, Gadd9, Am7, Fmaj7
+    D=LEN/6
+    for c,notes in enumerate(CHD): # glassy, slow to arrive, slower to leave
+        for i,m in enumerate(notes):
+            d=D+5; q=tm(d); e=np.sin(np.clip(q/5.5,0,1)*np.pi/2)**2*np.sin(np.clip((d-q)/6,0,1)*np.pi/2)**2
+            for det,p in((-.0022,-.7),(.0019,.7),(0,0)): F=f(m)*(1+det); x=(np.sin(2*np.pi*F*q+.6*np.sin(2*np.pi*.11*q+i))+.28*np.sin(4*np.pi*F*q+i)+.10*np.sin(6*np.pi*F*q))*(1+.22*np.sin(2*np.pi*(.07+i*.013)*q+c)); put(x*e,c*D,.026/(1+i*.12),p,.55)
+        for k,(m,b) in enumerate([(notes[3]+12,3.0),(notes[4]+12,5.4),(notes[2]+24,9.1),(notes[4]+12,11.8)]): # a bowl or a bell, now and then
+            if (c*3+k)%3==1: continue
+            q=tm(5); put((np.sin(2*np.pi*f(m)*q)*np.exp(-q*.9)+.4*np.sin(2*np.pi*f(m)*2.76*q)*np.exp(-q*2.4)+.15*np.sin(2*np.pi*f(m)*5.4*q)*np.exp(-q*5))*np.minimum(1,q*90),c*D+b,.034,(-1)**k*.45,1.1)
+CALM=WHO=='gulp'; q=tm(4.5 if CALM else 1.3); ir=[bp(rng.normal(0,1,len(q)),[250,5000],'band')*np.exp(-q*(1.1 if CALM else 4.5)) for _ in(0,1)]; L+=fftconvolve(W,ir[0])[:N]*.05; R+=fftconvolve(W,ir[1])[:N]*.05
 n=int(BARS*4*B*SR); mix=np.stack([L,R],1); tail=mix[n:].copy(); mix=mix[:n]; mix[:len(tail)]+=tail # the echo wraps round, so the loop has no seam
-mix=np.tanh(mix/np.percentile(np.abs(mix),99.8)*.95)*.85; wavfile.write(sys.argv[2],SR,(mix*32767).astype(np.int16)); print(WHO,round(n/SR,1),'s rms',round(float(np.sqrt(np.mean(mix**2))),3))
+mix=np.tanh(mix/np.percentile(np.abs(mix),99.8)*(.6 if CALM else .95))*.85; wavfile.write(sys.argv[2],SR,(mix*32767).astype(np.int16)); print(WHO,round(n/SR,1),'s rms',round(float(np.sqrt(np.mean(mix**2))),3))
