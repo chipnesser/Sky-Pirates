@@ -1,4 +1,4 @@
-# The Fish Run
+# Sky Pirates
 
 Fly a tired old Catalina from the cockpit and bring dinner home to Lake Monona while it's fresh. A Tempest game by Chip and Miles. Open `index.html`; nothing to install.
 
