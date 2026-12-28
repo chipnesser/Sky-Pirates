@@ -35,7 +35,7 @@
       hint(t) { const h = $('hint'); if (h.textContent !== t) h.textContent = t; h.hidden = !t; },
       // html: built by the game from its own words only
       over(s, html) { score = Math.round(s); const top = score > (store(bk) || 0); if (top) store(bk, score); $('cardin').innerHTML = html + `<p class="big"><b>${fmt(score)}</b><span>${top && score ? 'New best!' : 'Best ' + fmt(store(bk) || 0)}</span></p><div class="row"><button class="go main" type="button">${o.again}</button><button id="sboard" type="button">Board</button><button id="home" type="button">Menu</button></div>`; const b = $('sboard'); if (Board.fits(score)) { b.textContent = 'Sign the board'; b.classList.add('hot'); } b.onclick = board; $('cardin').querySelector('.go').onclick = go; $('home').onclick = () => { show('title'); o.home(); }; show('over'); Board.played(o.done ? o.done() : true); },
-      run(tick) { const frame = now => { if (hold) return; requestAnimationFrame(frame); const dt = Math.min(.1, (now - last) / 1000); last = now; tick(Math.min(.05, dt)); o.draw ? o.draw(gl) : gl.render(scene, cam); Quality.feed(dt, mode === 'play', now / 1000); }; requestAnimationFrame(frame); S.tick = tick; }, set hold(v) { hold = v; }
+      run(tick) { const frame = now => { if (hold) return; requestAnimationFrame(frame); const dt = Math.max(0, Math.min(.1, (now - last) / 1000)); last = now; tick(Math.min(.05, dt)); o.draw ? o.draw(gl) : gl.render(scene, cam); Quality.feed(dt, mode === 'play', now / 1000); }; requestAnimationFrame(frame); S.tick = tick; }, set hold(v) { hold = v; }
     }; show('title'); return S;
   }
   window.Shell = { init };
